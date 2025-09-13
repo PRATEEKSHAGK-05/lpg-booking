@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>LPG Gas Booking</title>
+  <link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+  <div class="card">
+    <h1>LPG Gas Booking</h1>
+    <p class="sub">Book a cylinder if 20 days have passed since your last booking.</p>
+
+    <form id="bookingForm">
+      <label>
+        Customer ID
+        <input type="text" id="customerId" placeholder="e.g., C123" required/>
+      </label>
+
+      <label>
+        Last Booking Date
+        <input type="date" id="lastBookingDate" required/>
+      </label>
+
+      <label>
+        Booking Date (today by default)
+        <input type="date" id="bookingDate" required/>
+      </label>
+
+      <button type="submit">Book Now</button>
+    </form>
+
+    <div id="result" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+  // Pre-fill booking date with today
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('bookingDate').value = today;
+
+  document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const customerId = document.getElementById('customerId').value.trim();
+    const lastBookingDate = document.getElementById('lastBookingDate').value;
+    const bookingDate = document.getElementById('bookingDate').value;
+
+    const payload = {
+      customerId,
+      lastBookingDate,
+      bookingDate,
+      status: ""
+    };
+
+    const resEl = document.getElementById('result');
+    resEl.className = '';
+    resEl.innerHTML = "Submitting...";
+
+    try {
+      const resp = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await resp.json();
+
+      if (resp.ok) {
+        // show confirmation
+        resEl.className = 'ok';
+        resEl.innerHTML = `${data.message} (status: ${data.status})`;
+
+        // create a download bill button (remove previous if any)
+        const prev = document.querySelector('.bill-btn');
+        if (prev) prev.remove();
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bill-btn';
+        btn.textContent = 'Download Bill (PDF)';
+        btn.style.marginLeft = '8px';
+
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          btn.textContent = 'Preparing...';
+
+          // Call bill generator endpoint with customerId & bookingDate
+          const params = new URLSearchParams({ customerId, bookingDate });
+          try {
+            const billResp = await fetch('/api/bill/generate?' + params.toString());
+            if (!billResp.ok) {
+              const err = await billResp.json().catch(() => ({ error: 'Failed to generate bill' }));
+              alert(err.error || 'Failed to generate bill');
+              btn.textContent = 'Download Bill (PDF)';
+              btn.disabled = false;
+              return;
+            }
+            const blob = await billResp.blob();
+            const link = document.createElement('a');
+            link.href = window.URL.createObjectURL(blob);
+            link.download = `LPG_Bill_${customerId}_${bookingDate}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            btn.textContent = 'Downloaded';
+          } catch (err) {
+            alert('Network error while generating bill');
+            btn.textContent = 'Download Bill (PDF)';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        // append the button under the result container
+        resEl.appendChild(document.createElement('br'));
+        resEl.appendChild(btn);
+
+      } else {
+        resEl.className = 'err';
+        resEl.textContent = data.error || 'Booking failed';
+      }
+    } catch (err) {
+      resEl.className = 'err';
+      resEl.textContent = 'Network error';
+    }
+  });
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,40 @@
+:root { --radius: 16px; }
+* { box-sizing: border-box; font-family: system-ui, Arial, sans-serif; }
+
+body {
+  min-height: 100svh; margin: 0; display: grid; place-items: center;
+  background: #0f172a; color: #e2e8f0;
+}
+.card {
+  width: min(520px, 92vw); background: #111827; border: 1px solid #1f2937;
+  border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+h1 { margin: 0 0 8px; font-size: 1.6rem; }
+.sub { margin: 0 0 18px; opacity: .8; }
+form { display: grid; gap: 14px; }
+label { display: grid; gap: 6px; font-size: .95rem; }
+input {
+  padding: 10px 12px; border-radius: 10px; border: 1px solid #374151;
+  background: #0b1220; color: #e2e8f0; outline: none;
+}
+input:focus { border-color: #60a5fa; }
+button {
+  margin-top: 6px; padding: 12px 14px; border: 0; border-radius: 999px; font-weight: 600;
+  background: #2563eb; color: white; cursor: pointer;
+}
+button:hover { filter: brightness(1.1); }
+#result { margin-top: 14px; font-weight: 600; }
+#result.ok { color: #10b981; }
+#result.err { color: #f87171; }
+.bill-btn {
+  background-color: #2563eb;
+  color: white;
+  padding: 10px 16px;
+  font-size: 14px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+.bill-btn:hover { filter: brightness(1.05); }
+.bill-btn:disabled { opacity: 0.7; cursor: default; }
